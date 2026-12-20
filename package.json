@@ -1,0 +1,16 @@
+{
+  "name": "menu-in-10",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shop menu in 10 minutes: a bilingual menu link with QR for street food stalls.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
