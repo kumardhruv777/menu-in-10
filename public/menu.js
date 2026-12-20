@@ -34,10 +34,10 @@
     const price =
       it.price === null || it.price === undefined
         ? '<div class="mi-price ask">Ask</div>'
-        : '<div class="mi-price">₹' + esc(it.price) + "</div>";
+        : '<div class="mi-price"><span class="rupee">₹</span>' + esc(it.price) + "</div>";
     return (
       '<div class="menu-item ' + (it.soldOut ? "soldout" : "") + '">' +
-      "<div>" +
+      '<div class="mi-main">' +
       '<div class="mi-name">' + esc(it.name) + "</div>" +
       (it.nameBn ? '<div class="mi-bn">' + esc(it.nameBn) + "</div>" : "") +
       (it.soldOut ? '<span class="sold-tag">Sold out today</span>' : "") +
@@ -58,15 +58,28 @@
       }
       byCat.get(c).push(it);
     }
-    return groups
-      .map(
-        ([cat, list]) =>
-          '<section class="cat">' +
-          '<h2 class="cat-title">' + esc(cat) + "</h2>" +
-          '<div class="menu-card">' + list.map(itemHtml).join("") + "</div>" +
-          "</section>"
-      )
-      .join("");
+    if (!groups.length) return "";
+    const nav =
+      '<nav class="cat-nav" aria-label="Menu groups">' +
+      groups
+        .map(([cat], i) => '<a class="cat-chip" href="#cat-' + (i + 1) + '">' + esc(cat) + "</a>")
+        .join("") +
+      "</nav>";
+    return (
+      nav +
+      groups
+        .map(
+          ([cat, list], i) =>
+            '<section class="cat" id="cat-' + (i + 1) + '">' +
+            '<div class="cat-head">' +
+            '<h2 class="cat-title">' + esc(cat) + "</h2>" +
+            '<span class="cat-count">' + list.length + (list.length === 1 ? " item" : " items") + "</span>" +
+            "</div>" +
+            '<div class="menu-card">' + list.map(itemHtml).join("") + "</div>" +
+            "</section>"
+        )
+        .join("")
+    );
   }
 
   function render(menu) {

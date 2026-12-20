@@ -36,6 +36,7 @@ export function landingPage() {
 </header>
 <main class="wrap">
   <section class="hero">
+    <span class="hero-badge">Built for street stalls in Kolkata</span>
     <h1>A clean menu link for your stall. <span>In 10 minutes.</span></h1>
     <p class="lead">Type or photograph your price list. AI makes it neat. Share one link and a QR code with customers. Mark items sold out in one tap.</p>
     <div class="chips">
@@ -114,9 +115,9 @@ function itemHtml(it) {
   const price =
     it.price === null || it.price === undefined
       ? `<div class="mi-price ask">Ask</div>`
-      : `<div class="mi-price">₹${esc(it.price)}</div>`;
+      : `<div class="mi-price"><span class="rupee">₹</span>${esc(it.price)}</div>`;
   return `<div class="menu-item ${it.soldOut ? "soldout" : ""}">
-    <div>
+    <div class="mi-main">
       <div class="mi-name">${esc(it.name)}</div>
       ${it.nameBn ? `<div class="mi-bn">${esc(it.nameBn)}</div>` : ""}
       ${it.soldOut ? `<span class="sold-tag">Sold out today</span>` : ""}
@@ -137,11 +138,19 @@ export function menuPage(menu) {
     }
     byCat.get(c).push(it);
   }
+  const nav = groups.length
+    ? `<nav class="cat-nav" aria-label="Menu groups">${groups
+        .map(([cat], i) => `<a class="cat-chip" href="#cat-${i + 1}">${esc(cat)}</a>`)
+        .join("")}</nav>`
+    : "";
   const sections = groups
     .map(
-      ([cat, list]) => `
-    <section class="cat">
-      <h2 class="cat-title">${esc(cat)}</h2>
+      ([cat, list], i) => `
+    <section class="cat" id="cat-${i + 1}">
+      <div class="cat-head">
+        <h2 class="cat-title">${esc(cat)}</h2>
+        <span class="cat-count">${list.length} ${list.length === 1 ? "item" : "items"}</span>
+      </div>
       <div class="menu-card">${list.map(itemHtml).join("")}</div>
     </section>`
     )
@@ -150,23 +159,28 @@ export function menuPage(menu) {
   const body = `
 <div class="menu-page">
   <header class="menu-top">
-    <div class="wrap" style="max-width:680px">
-      <div class="eyebrow">Live menu</div>
-      <h1>${esc(menu.name)}</h1>
-      ${menu.nameBn ? `<p class="bn">${esc(menu.nameBn)}</p>` : ""}
-      ${menu.tagline ? `<p class="tagline">${esc(menu.tagline)}</p>` : ""}
-      <span class="live-badge"><span class="live-dot"></span> Live menu · updated <span id="live-updated">${esc(formatIst(menu.updatedAt))}</span></span>
+    <div class="wrap" style="max-width:700px">
+      <div class="menu-top-bar">
+        <a class="menu-brand" href="/"><span class="brand-mark">10</span> Menu in 10</a>
+        <span class="live-badge"><span class="live-dot"></span> Live · updated <span id="live-updated">${esc(formatIst(menu.updatedAt))}</span></span>
+      </div>
+      <div class="menu-hero">
+        <div class="eyebrow">Today's menu</div>
+        <h1>${esc(menu.name)}</h1>
+        ${menu.nameBn ? `<p class="bn">${esc(menu.nameBn)}</p>` : ""}
+        ${menu.tagline ? `<p class="tagline">${esc(menu.tagline)}</p>` : ""}
+      </div>
     </div>
   </header>
   <main class="wrap menu-body">
     <div id="menu-sections" data-slug="${esc(menu.slug)}" data-updated="${esc(menu.updatedAt || "")}">
-      ${items.length ? sections : `<div class="menu-card menu-empty"><b>Menu coming soon.</b><br>Please ask the owner for prices.</div>`}
+      ${items.length ? nav + sections : `<div class="menu-card menu-empty"><b>Menu coming soon.</b><br>Please ask the owner for prices.</div>`}
     </div>
     <div class="menu-note">
       <span>Prices in ₹ · This menu updates live.</span>
       <a href="/admin/${esc(menu.slug)}">Stall owner? Edit menu</a>
     </div>
-    <p class="menu-note" style="justify-content:center;text-align:center;margin-top:10px">Made with <a href="/">Menu in 10</a> · Cloudflare Workers + Workers AI</p>
+    <p class="menu-note" style="justify-content:center;text-align:center;margin-top:6px;border-top:0">Made with <a href="/">Menu in 10</a> · Cloudflare Workers + Workers AI</p>
   </main>
 </div>`;
   return layout({ title: `${menu.name} · Menu`, body, script: "/menu.js" });

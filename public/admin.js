@@ -149,7 +149,10 @@ function itemGroupsHtml(items) {
     .map(
       ([cat, list]) => `
     <div class="item-group">
-      <h2 class="cat-title">${esc(cat)}</h2>
+      <div class="cat-head">
+        <h2 class="cat-title">${esc(cat)}</h2>
+        <span class="cat-count">${list.length} ${list.length === 1 ? "item" : "items"}</span>
+      </div>
       ${list.map(itemRow).join("")}
     </div>`
     )
@@ -212,16 +215,27 @@ function renderEditor() {
   <div class="card">
     <div class="eyebrow">Fastest way to add items</div>
     <h2>Add with AI</h2>
-    <p class="muted">Paste a rough list or upload a photo of your price board. AI cleans it into items and prices. Check the prices after.</p>
-    <label>Paste a rough price list
-      <textarea id="ai-text" rows="3" placeholder="chola kulcha 40, vada 20, idli 25, chai 10"></textarea>
-    </label>
-    <button class="btn btn-primary" id="ai-text-btn" type="button">Clean list with AI</button>
-    <div class="or"><span>or</span></div>
-    <label>Photo of your price list or board
-      <input type="file" id="ai-photo" accept="image/*" />
-    </label>
-    <p id="ai-status" class="form-msg" role="status"></p>
+    <p class="muted">Paste a rough list or upload a photo of your price board. AI cleans names, Bengali spelling, prices and groups. Check the prices after.</p>
+    <div class="ai-grid">
+      <div class="ai-panel">
+        <h3><span class="ai-icon">✎</span> Paste a price list</h3>
+        <p>Type or paste one item per line, like “chola kulcha 40”.</p>
+        <label>Rough price list
+          <textarea id="ai-text" rows="3" placeholder="chola kulcha 40&#10;vada 20&#10;idli 25&#10;chai 10"></textarea>
+        </label>
+        <button class="btn btn-primary" id="ai-text-btn" type="button">Clean list with AI</button>
+      </div>
+      <div class="ai-panel">
+        <h3><span class="ai-icon">◉</span> Upload a photo</h3>
+        <p>Use a clear photo of your handwritten or printed price board.</p>
+        <label class="upload-box">
+          <input type="file" id="ai-photo" accept="image/*" />
+          <span class="upload-icon">📷</span>
+          <span><b>Choose a photo</b><small>JPG, PNG or WebP · take a photo or pick one</small></span>
+        </label>
+      </div>
+    </div>
+    <p id="ai-status" class="form-msg" role="status" style="margin-top:12px;margin-bottom:0"></p>
   </div>
 
   <div class="items-head">

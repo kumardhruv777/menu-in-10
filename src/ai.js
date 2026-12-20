@@ -4,11 +4,90 @@ export const VISION_MODELS = [
   "@cf/meta/llama-4-scout-17b-16e-instruct",
 ];
 
-const BENGALI_NOTE = `Always fill nameBn with the correct standard Bengali spelling in Bengali script (Unicode), even when the input has spelling mistakes or messy handwriting. Use common Bengali spellings.
-Examples: Luchi and Alur Dom -> লুচি ও আলুর ডম, Aloo Paratha -> আলু পরোটা, Dahi Vada -> দই বড়া, Papri Chaat -> পাপড়ি চাট, Chola Kulcha -> ছোলা কুলচা, Vada -> বড়া, Idli -> ইডলি, Dosa -> দোসা, Chai -> চা, Coffee -> কফি, Lassi -> লস্যি, Egg Roll -> এগ রোল, Ghugni -> ঘুগনি, Singara -> সিঙাড়া, Water Bottle -> জলের বোতল.
+/* Popular Kolkata street foods. The AI gets this list in its prompt, and the
+   code also uses it after the AI reply to fix names, Bengali spelling and groups. */
+const STREET_FOODS = [
+  // Chola & Chaat
+  { name: "Chola Kulcha", nameBn: "ছোলা কুলচা", category: "Chola & Chaat", aliases: ["chole kulcha", "chola kulcha", "ছোলা কুলচা"] },
+  { name: "Chola Bhature", nameBn: "ছোলা ভাটুরে", category: "Chola & Chaat", aliases: ["chole bhature", "chole bature", "chola bhatura", "ছোলা ভাটুরে", "ছোলা ভাটুরা"] },
+  { name: "Chola", nameBn: "ছোলা", category: "Chola & Chaat", aliases: ["chana", "chole", "ছোলা"] },
+  { name: "Ghugni", nameBn: "ঘুগনি", category: "Chola & Chaat", aliases: ["ghugni", "ghugani", "ঘুগনি"] },
+  { name: "Papri Chaat", nameBn: "পাপড়ি চাট", category: "Chola & Chaat", aliases: ["papdi chaat", "papri chat", "পাপড়ি চাট"] },
+  { name: "Dahi Vada", nameBn: "দই বড়া", category: "Chola & Chaat", aliases: ["dahie vada", "dahi bada", "dahi bhalla", "dahi vada", "doi bora", "দই বড়া"] },
+  { name: "Dahi Puri", nameBn: "দই পুরি", category: "Chola & Chaat", aliases: ["dahi puri", "doi puri", "দই পুরি"] },
+  { name: "Pani Puri", nameBn: "পানিপুরি", category: "Chola & Chaat", aliases: ["pani puri", "puchka", "golgappa", "ফুচকা", "পানিপুরি"] },
+  { name: "Bhel Puri", nameBn: "ভেলপুরি", category: "Chola & Chaat", aliases: ["bhel puri", "bhelpuri", "ভেলপুরি"] },
+  { name: "Jhalmuri", nameBn: "ঝালমুড়ি", category: "Chola & Chaat", aliases: ["jhalmuri", "jhal muri", "ঝালমুড়ি"] },
+  { name: "Aloo Chaat", nameBn: "আলু চাট", category: "Chola & Chaat", aliases: ["aloo chaat", "alu chat", "আলু চাট"] },
+  { name: "Aloo Kabli", nameBn: "আলু কাবলি", category: "Chola & Chaat", aliases: ["aloo kabli", "alu kabli", "আলু কাবলি"] },
+  { name: "Samosa Chaat", nameBn: "সমোসা চাট", category: "Chola & Chaat", aliases: ["samosa chaat", "samosa chat", "সমোসা চাট"] },
+  // South Indian
+  { name: "Vada", nameBn: "বড়া", category: "South Indian", aliases: ["vada", "vadai", "bora", "বড়া"] },
+  { name: "Medu Vada", nameBn: "মেদু বড়া", category: "South Indian", aliases: ["medu vada", "medhu vada", "মেদু বড়া"] },
+  { name: "Sambar Vada", nameBn: "সাম্বার বড়া", category: "South Indian", aliases: ["sambar vada", "sambhar vada", "sambar bada", "সাম্বার বড়া"] },
+  { name: "Idli", nameBn: "ইডলি", category: "South Indian", aliases: ["idli", "idly", "ইডলি", "ইডলী"] },
+  { name: "Masala Dosa", nameBn: "মসলা দোসা", category: "South Indian", aliases: ["masala dosa", "masala dose", "মসলা দোসা"] },
+  { name: "Dosa", nameBn: "দোসা", category: "South Indian", aliases: ["plain dosa", "dosa", "dose", "দোসা"] },
+  { name: "Uttapam", nameBn: "উত্তাপম", category: "South Indian", aliases: ["uttapam", "utthapam", "উত্তাপম"] },
+  { name: "Upma", nameBn: "উপমা", category: "South Indian", aliases: ["upma", "upama", "উপমা"] },
+  { name: "Pongal", nameBn: "পংগল", category: "South Indian", aliases: ["pongal", "khichdi pongal", "পংগল"] },
+  { name: "Lemon Rice", nameBn: "লেবু ভাত", category: "South Indian", aliases: ["lemon rice", "chitranna", "লেবু ভাত"] },
+  { name: "Curd Rice", nameBn: "দই ভাত", category: "South Indian", aliases: ["curd rice", "thayir sadam", "দই ভাত"] },
+  // Snacks
+  { name: "Luchi and Alur Dom", nameBn: "লুচি ও আলুর দম", category: "Snacks", aliases: ["luchi o alur dom", "luchi and alur dom", "luchi alur dom", "luchi alu dom", "luchi and aloo dom", "luchi o aloo dom", "লুচি ও আলুর দম"] },
+  { name: "Luchi", nameBn: "লুচি", category: "Snacks", aliases: ["luchi", "loochi", "লুচি"] },
+  { name: "Alur Dom", nameBn: "আলুর দম", category: "Snacks", aliases: ["alur dom", "alu dom", "aloo dom", "alur dum", "alu dum", "আলুর দম"] },
+  { name: "Aloo Paratha", nameBn: "আলু পরোটা", category: "Snacks", aliases: ["aloo paratha", "alu paratha", "aloo parota", "alu parota", "alur paratha", "আলু পরোটা", "আলুর পরোটা"] },
+  { name: "Egg Paratha", nameBn: "ডিম পরোটা", category: "Snacks", aliases: ["egg paratha", "anda paratha", "dim paratha", "ডিম পরোটা"] },
+  { name: "Aloo Chop", nameBn: "আলুর চপ", category: "Snacks", aliases: ["aloo chop", "alu chop", "alur chop", "আলুর চপ"] },
+  { name: "Egg Chop", nameBn: "ডিমের চপ", category: "Snacks", aliases: ["egg chop", "dim chop", "ডিমের চপ"] },
+  { name: "Vegetable Chop", nameBn: "সবজির চপ", category: "Snacks", aliases: ["vegetable chop", "veg chop", "সবজির চপ"] },
+  { name: "Singara", nameBn: "সিঙাড়া", category: "Snacks", aliases: ["singara", "singhara", "সিঙাড়া"] },
+  { name: "Samosa", nameBn: "সমোসা", category: "Snacks", aliases: ["samosa", "shingara", "সমোসা"] },
+  { name: "Kachori", nameBn: "কচুরি", category: "Snacks", aliases: ["kachori", "kacchori", "কচুরি"] },
+  { name: "Bun Maska", nameBn: "বান মাস্কা", category: "Snacks", aliases: ["bun maska", "bun maska", "বান মাস্কা"] },
+  { name: "Egg Toast", nameBn: "ডিম টোস্ট", category: "Snacks", aliases: ["egg toast", "dim toast", "ডিম টোস্ট"] },
+  { name: "Bread Omelette", nameBn: "ব্রেড অমলেট", category: "Snacks", aliases: ["bread omelette", "bread omlet", "ব্রেড অমলেট"] },
+  { name: "Omelette", nameBn: "অমলেট", category: "Snacks", aliases: ["omelette", "omlet", "অমলেট"] },
+  { name: "Boiled Egg", nameBn: "সিদ্ধ ডিম", category: "Snacks", aliases: ["boiled egg", "siddha dim", "সিদ্ধ ডিম"] },
+  { name: "Poha", nameBn: "পোহা", category: "Snacks", aliases: ["poha", "chire bhaja", "পোহা"] },
+  { name: "Cutlet", nameBn: "কাটলেট", category: "Snacks", aliases: ["cutlet", "chicken cutlet", "fish cutlet", "কাটলেট"] },
+  { name: "Fish Fry", nameBn: "ফিশ ফ্রাই", category: "Snacks", aliases: ["fish fry", "fish fry", "ফিশ ফ্রাই"] },
+  // Rolls & Chinese
+  { name: "Egg Roll", nameBn: "এগ রোল", category: "Rolls & Chinese", aliases: ["egg roll", "dim roll", "এগ রোল"] },
+  { name: "Chicken Roll", nameBn: "চিকেন রোল", category: "Rolls & Chinese", aliases: ["chicken roll", "chicken egg roll", "চিকেন রোল"] },
+  { name: "Chowmein", nameBn: "চাউমিন", category: "Rolls & Chinese", aliases: ["chowmein", "chowmin", "chow mein", "chinese", "চাউমিন"] },
+  { name: "Egg Chowmein", nameBn: "ডিম চাউমিন", category: "Rolls & Chinese", aliases: ["egg chowmein", "egg chowmin", "dim chowmein", "ডিম চাউমিন"] },
+  { name: "Momo", nameBn: "মোমো", category: "Rolls & Chinese", aliases: ["momo", "momos", "steam momo", "মোমো"] },
+  // Tea & Drinks
+  { name: "Chai", nameBn: "চা", category: "Tea & Drinks", aliases: ["chai", "tea", "cha", "চা"] },
+  { name: "Coffee", nameBn: "কফি", category: "Tea & Drinks", aliases: ["coffee", "kofi", "কফি"] },
+  { name: "Lassi", nameBn: "লস্যি", category: "Tea & Drinks", aliases: ["lassi", "lasi", "লস্যি"] },
+  { name: "Sweet Lassi", nameBn: "মিষ্টি লস্যি", category: "Tea & Drinks", aliases: ["sweet lassi", "meethi lassi", "মিষ্টি লস্যি"] },
+  { name: "Mango Lassi", nameBn: "ম্যাঙ্গো লস্যি", category: "Tea & Drinks", aliases: ["mango lassi", "আমের লস্যি", "ম্যাঙ্গো লস্যি"] },
+  { name: "Buttermilk", nameBn: "ঘোল", category: "Tea & Drinks", aliases: ["buttermilk", "chaas", "ghol", "ঘোল"] },
+  { name: "Cold Drink", nameBn: "ঠান্ডা পানীয়", category: "Tea & Drinks", aliases: ["cold drink", "soft drink", "thanda", "ঠান্ডা পানীয়"] },
+  { name: "Water Bottle", nameBn: "জলের বোতল", category: "Tea & Drinks", aliases: ["water bottle", "water", "jal", "জলের বোতল"] },
+];
+
+const CATALOG_PROMPT = `Popular Kolkata street food reference. If an item matches one of these, use this exact English name, this exact Bengali spelling and this exact group:
+${STREET_FOODS.map((f) => `- ${f.name} | ${f.nameBn} | ${f.category}`).join("\n")}
+Use only these groups when they fit: "Chola & Chaat", "South Indian", "Snacks", "Tea & Drinks", and "Rolls & Chinese" (only if needed).`;
+
+const GROUP_NOTE = `Group by what the dish really is:
+- Chola & Chaat: Chola Kulcha, Chola Bhature, Ghugni, Papri Chaat, Dahi Vada, Pani Puri.
+- South Indian: Idli, Vada, Sambar Vada, Dosa, Uttapam, Upma.
+- Snacks: Luchi, Alur Dom, Luchi and Alur Dom, Aloo Paratha, Aloo Chop, Singara, Samosa, Egg Toast, Bun Maska.
+- Rolls & Chinese: Egg Roll, Chicken Roll, Chowmein, Momo.
+- Tea & Drinks: Chai, Coffee, Lassi, Cold Drink, Water Bottle.
+Aloo Paratha is served as a snack at Kolkata stalls, so put it in "Snacks", never "South Indian".`;
+
+const BENGALI_NOTE = `Always fill nameBn with the correct standard Bengali spelling in Bengali script (Unicode), even when the input has spelling mistakes or messy handwriting. Use the reference spellings above.
+Important: "Alur Dom" is "আলুর দম" with দ (দন্ত্য দ), never "ডম". "Dahi Vada" is "দই বড়া", never "ডহি". "Luchi" is "লুচি". "Aloo Paratha" is "আলু পরোটা".
+More examples: Papri Chaat -> পাপড়ি চাট, Chola Kulcha -> ছোলা কুলচা, Vada -> বড়া, Idli -> ইডলি, Dosa -> দোসা, Chai -> চা, Coffee -> কফি, Lassi -> লস্যি, Egg Roll -> এগ রোল, Ghugni -> ঘুগনি, Singara -> সিঙাড়া, Water Bottle -> জলের বোতল.
 Do not leave nameBn empty for food or drink items.`;
 
-const NAME_RULES = `Use natural English dish names, not rough transliteration. Bengali "ও" means "and". Examples: "Luchi o Alur Dom" or "লুচি ও আলুর ডম" -> English "Luchi and Alur Dom", Bengali "লুচি ও আলুর ডম". "Alu Parota" or "আলু পরোটা" -> English "Aloo Paratha", Bengali "আলু পরোটা". "Dahie Vada" -> "Dahi Vada", Bengali "দই বড়া". "Papri Chaat" stays "Papri Chaat", Bengali "পাপড়ি চাট".`;
+const NAME_RULES = `Use natural English dish names, not rough transliteration. Bengali "ও" means "and". Examples: "Luchi o Alur Dom" or "লুচি ও আলুর ডম" -> English "Luchi and Alur Dom", Bengali "লুচি ও আলুর দম". "Alu Parota" or "আলু পরোটা" -> English "Aloo Paratha", Bengali "আলু পরোটা". "Dahie Vada" -> "Dahi Vada", Bengali "দই বড়া". "Papri Chaat" stays "Papri Chaat", Bengali "পাপড়ি চাট".`;
 
 const RULES = `You turn a rough price list from a small street food stall or shop in Kolkata into a clean, bilingual menu.
 Return ONLY a JSON array. No text before or after the array. Each item is an object:
@@ -16,18 +95,20 @@ Return ONLY a JSON array. No text before or after the array. Each item is an obj
 Rules:
 - price is a number in Indian rupees. If no price is given, use null.
 - Fix spelling. Split "chai 8 coffee 15" into separate items.
-- If the list is in Bengali, fully translate each item to a natural English menu name, and put the corrected standard Bengali spelling in nameBn. Example: "লুচি ও আলুর ডম 30" -> {"name":"Luchi and Alur Dom","nameBn":"লুচি ও আলুর ডম","price":30,"category":"Snacks"}.
+- If the list is in Bengali, fully translate each item to a natural English menu name, and put the corrected standard Bengali spelling in nameBn. Example: "লুচি ও আলুর ডম 30" -> {"name":"Luchi and Alur Dom","nameBn":"লুচি ও আলুর দম","price":30,"category":"Snacks"}.
 - ${NAME_RULES}
-- Use 2 to 5 short categories such as "Chola & Chaat", "South Indian", "Snacks", "Tea & Drinks".
+- ${GROUP_NOTE}
 - Keep names short (max 6 words). Keep every item. Maximum 40 items.
-- ${BENGALI_NOTE}`;
+- ${BENGALI_NOTE}
+- ${CATALOG_PROMPT}`;
 
 const VISION_RULES = `You read a photo of a street food stall's price list or menu board. The board may be handwritten or printed, in English or in Bengali.
 Return ONLY a JSON array. No text before or after. Each item: {"name": "English menu name", "nameBn": "Bengali name", "price": number or null}
 Rules:
 - Include every menu item you can read, including every Bengali line. Do not invent items that are not in the photo.
 - price is a number in Indian rupees. If the price is missing or unreadable, use null.
-- If the board is in Bengali, read the Bengali carefully. Put the Bengali text in nameBn and a simple English translation in name. Examples: "লুচি ও আলুর ডম 30" -> {"name":"Luchi and Alur Dom","nameBn":"লুচি ও আলুর ডম","price":30}; "আলু পরোটা 40" -> {"name":"Aloo Paratha","nameBn":"আলু পরোটা","price":40}.
+- If the board is in Bengali, read the Bengali carefully. Put the corrected Bengali text in nameBn and a natural English name in name. Example: "লুচি ও আলুর ডম 30" -> {"name":"Luchi and Alur Dom","nameBn":"লুচি ও আলুর দম","price":30}; "আলু পরোটা 40" -> {"name":"Aloo Paratha","nameBn":"আলু পরোটা","price":40}.
+- Write "আলুর দম" with দ, not "ডম".
 - If the board is in English, put the English name in name and leave nameBn empty.
 - Maximum 40 items.`;
 
@@ -37,10 +118,138 @@ Rules:
 - Keep every item and its price exactly the same. Do not add or remove items.
 - Correct and improve the English name to a natural English menu name. Do not keep a rough transliteration. "Luchi o Alur Dom" -> "Luchi and Alur Dom". "Alu Parota" -> "Aloo Paratha". "Dahie Vada" -> "Dahi Vada".
 - Correct nameBn to standard Bengali spelling, even if the input Bengali has handwriting or OCR errors. If nameBn is empty, fill it from the English name. If name is rough Bengali text, translate it to natural English in name and correct the Bengali in nameBn.
-- Use both names together to choose the correct dish. "লুচি ও আলুর ডম" with "Luchi o Alur Dom" -> name "Luchi and Alur Dom", nameBn "লুচি ও আলুর ডম". "আলু পরোটা" with "Alu Parota" -> name "Aloo Paratha", nameBn "আলু পরোটা".
+- Use both names together to choose the correct dish. "লুচি ও আলুর ডম" with "Luchi o Alur Dom" -> name "Luchi and Alur Dom", nameBn "লুচি ও আলুর দম". "আলু পরোটা" with "Alu Parota" -> name "Aloo Paratha", nameBn "আলু পরোটা".
 - ${NAME_RULES}
-- Use 2 to 5 short categories such as "Chola & Chaat", "South Indian", "Snacks", "Tea & Drinks".
-- ${BENGALI_NOTE}`;
+- ${GROUP_NOTE}
+- ${BENGALI_NOTE}
+- ${CATALOG_PROMPT}`;
+
+const BN_FIXES = [
+  [/ডম/g, "দম"],
+  [/ডহি|দহি/g, "দই"],
+  [/ভাটুরা/g, "ভাটুরে"],
+  [/ইডলী/g, "ইডলি"],
+];
+
+function fixBengali(text) {
+  let s = String(text ?? "").normalize("NFC").trim().replace(/\s+/g, " ");
+  for (const [re, to] of BN_FIXES) s = s.replace(re, to);
+  return s.slice(0, 60);
+}
+
+function keyOf(text) {
+  return String(text ?? "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\b(and|with|aur|o)\b/g, "")
+    .replace(/ও/g, "")
+    .replace(/[\s\p{P}\p{S}]+/gu, "");
+}
+
+const CATALOG_MAP = new Map();
+for (const food of STREET_FOODS) {
+  CATALOG_MAP.set(keyOf(food.name), food);
+  for (const alias of food.aliases) {
+    const k = keyOf(alias);
+    if (k && !CATALOG_MAP.has(k)) CATALOG_MAP.set(k, food);
+  }
+}
+
+function splitSuffix(text) {
+  const s = String(text ?? "").trim();
+  const m = s.match(/^(.*?)\s*([\(（][^\)）]*[\)）])\s*$/);
+  if (m && m[1].trim()) return { base: m[1].trim(), suffix: " " + m[2].trim() };
+  return { base: s, suffix: "" };
+}
+
+function matchFood(name, nameBn) {
+  for (const value of [name, nameBn]) {
+    const { base } = splitSuffix(value);
+    const hit = CATALOG_MAP.get(keyOf(base));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+const CATEGORY_ALIASES = {
+  "chola chaat": "Chola & Chaat",
+  "chola and chaat": "Chola & Chaat",
+  "chaat": "Chola & Chaat",
+  "chat": "Chola & Chaat",
+  "chola": "Chola & Chaat",
+  "south indian": "South Indian",
+  "south indian food": "South Indian",
+  "idli dosa": "South Indian",
+  "snacks": "Snacks",
+  "snack": "Snacks",
+  "snacks starters": "Snacks",
+  "starters": "Snacks",
+  "paratha": "Snacks",
+  "parathas": "Snacks",
+  "rolls chinese": "Rolls & Chinese",
+  "rolls and chinese": "Rolls & Chinese",
+  "chinese": "Rolls & Chinese",
+  "rolls": "Rolls & Chinese",
+  "tea drinks": "Tea & Drinks",
+  "tea and drinks": "Tea & Drinks",
+  "tea coffee": "Tea & Drinks",
+  "beverages": "Tea & Drinks",
+  "beverage": "Tea & Drinks",
+  "drinks": "Tea & Drinks",
+  "cold drinks": "Tea & Drinks",
+  "hot drinks": "Tea & Drinks",
+  "menu": "Menu",
+  "other": "Menu",
+  "others": "Menu",
+  "misc": "Menu",
+  "miscellaneous": "Menu",
+};
+
+function normalizeCategory(cat) {
+  const raw = String(cat ?? "").normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 24);
+  const key = raw.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  if (CATEGORY_ALIASES[key]) return CATEGORY_ALIASES[key];
+  if (/south|dosa|idli|uttapam/.test(key)) return "South Indian";
+  if (/chaat|chat|chola|chole|golgappa|puchka|pani puri/.test(key)) return "Chola & Chaat";
+  if (/drink|beverage|tea|coffee|lassi|juice/.test(key)) return "Tea & Drinks";
+  if (/roll|chinese|momo|noodle|chow/.test(key)) return "Rolls & Chinese";
+  if (/snack|paratha|breakfast|starter/.test(key)) return "Snacks";
+  return raw || "Menu";
+}
+
+export function applyCatalog(items) {
+  const out = [];
+  const seen = new Set();
+  for (const it of items) {
+    const name = fixBengali(it.name);
+    const nameBn = fixBengali(it.nameBn);
+    const food = matchFood(name, nameBn);
+    let next;
+    if (food) {
+      const en = splitSuffix(name);
+      const bn = splitSuffix(nameBn);
+      next = {
+        ...it,
+        name: food.name + en.suffix,
+        nameBn: food.nameBn + bn.suffix,
+        category: food.category,
+      };
+    } else {
+      next = {
+        ...it,
+        name,
+        nameBn,
+        category: normalizeCategory(it.category),
+      };
+    }
+    // A board may show the same dish in English and Bengali. Keep one copy.
+    const seenKey = keyOf(next.name) + "|" + (next.price ?? "");
+    if (seen.has(seenKey)) continue;
+    seen.add(seenKey);
+    out.push(next);
+  }
+  return out;
+}
 
 function extractJsonArray(text) {
   if (!text) return null;
@@ -78,11 +287,7 @@ export function cleanItems(raw) {
       if (m) price = Math.round(Number(m[0]));
     }
     if (price !== null) price = Math.max(0, Math.min(price, 100000));
-    const nameBn = String(it.nameBn ?? it.name_bn ?? "")
-      .normalize("NFC")
-      .trim()
-      .replace(/\s+/g, " ")
-      .slice(0, 60);
+    const nameBn = fixBengali(it.nameBn ?? it.name_bn ?? "");
     const category =
       String(it.category ?? "")
         .normalize("NFC")
@@ -112,7 +317,7 @@ export async function parseText(env, text) {
     temperature: 0.2,
     max_tokens: 3000,
   });
-  const items = cleanItems(extractJsonArray(outputText(res)));
+  const items = applyCatalog(cleanItems(extractJsonArray(outputText(res))));
   if (!items.length) throw new Error("empty-ai");
   return { items, model: TEXT_MODEL };
 }
@@ -134,7 +339,7 @@ async function enrichItems(env, items) {
       max_tokens: 2500,
     });
     const enriched = cleanItems(extractJsonArray(outputText(res)));
-    if (!enriched.length) return items;
+    if (!enriched.length) return applyCatalog(items);
     const sameLength = enriched.length === items.length;
     const byName = new Map();
     const byBn = new Map();
@@ -142,7 +347,7 @@ async function enrichItems(env, items) {
       byName.set(e.name.toLowerCase(), e);
       if (e.nameBn) byBn.set(e.nameBn, e);
     }
-    return items.map((it, idx) => {
+    const merged = items.map((it, idx) => {
       const e =
         byName.get(it.name.toLowerCase()) ||
         (it.nameBn ? byBn.get(it.nameBn) : null) ||
@@ -160,8 +365,9 @@ async function enrichItems(env, items) {
               : "Menu",
       };
     });
+    return applyCatalog(merged);
   } catch {
-    return items;
+    return applyCatalog(items);
   }
 }
 
@@ -217,5 +423,5 @@ export function fallbackParse(text) {
     }
     if (items.length >= 40) break;
   }
-  return cleanItems(items);
+  return applyCatalog(cleanItems(items));
 }
