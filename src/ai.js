@@ -465,6 +465,11 @@ function photoFallback(lines) {
 async function cleanPhotoLines(env, allLines) {
   const kept = allLines.filter((l) => !isHeaderLine(l.text, l.price));
   const lines = kept.length ? kept : allLines;
+  // Fast path: if the code reference already knows every line, skip the second
+  // AI call. applyCatalog() fixes the English name, Bengali name and group.
+  if (lines.every((l) => matchFood(l.text.replace(/[\s:–—-]*(?:₹|rs\.?|inr)?\s*\d{1,5}\s*\/?-?\s*$/i, ""), ""))) {
+    return photoFallback(lines);
+  }
   try {
     const res = await env.AI.run(TEXT_MODEL, {
       messages: [
@@ -513,7 +518,7 @@ export async function parseImage(env, dataUrl) {
           },
         ],
         temperature: 0.05,
-        max_tokens: 1600,
+        max_tokens: 1200,
       });
       const lines = photoLines(res);
       if (lines.length) {

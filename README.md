@@ -61,10 +61,10 @@ Cloudflare Worker (src/index.js)
 ```
 
 - **One Worker, no framework.** Plain ES modules on the server. Vanilla HTML, CSS and JS in `public/`.
-- **Data:** one JSON document per stall in a SQLite-backed Durable Object. Durable Object storage is strongly consistent, so the next read after a sold-out change sees it at once. The demo stall seeds 17 sample items on first use. The live demo also holds four items imported from the Bengali photo test.
+- **Data:** one JSON document per stall in a SQLite-backed Durable Object. Durable Object storage is strongly consistent, so the next read after a sold-out change sees it at once. The demo stall seeds 17 sample items on first use. The live demo has 19 items in total after photo tests.
 - **Live customer menu:** server-rendered HTML works without JavaScript. With JavaScript on, the page checks `/api/menus/<slug>` every 2 seconds and updates when `updatedAt` changes. Same-browser tabs get an instant message through `BroadcastChannel`.
 - **Owner login:** the browser sends the 4-digit PIN in an `x-admin-pin` header. The Worker hashes `salt:PIN` with SHA-256 and compares it before any editor read or write. The PIN is stored in `sessionStorage` only, so closing the tab locks the editor.
-- **Photo pipeline:** step 1 asks the vision model to copy visible lines into JSON, with no dish examples and no reference list in the prompt. Step 2 cleans each line and must return the same count in the same order. The code filters obvious board headers and rejects the tidy reply if the count changes.
+- **Photo pipeline:** step 1 asks the vision model to copy visible lines into JSON, with no dish examples and no reference list in the prompt. Step 2 cleans each line and must return the same count in the same order. The code filters obvious board headers and rejects the tidy reply if the count changes. If the code reference list already knows every copied line, step 2 is skipped, so common stall items load in about 5 seconds. The browser shrinks the photo to 1100 px before upload to cut wait time.
 
 ## Tech stack, libraries, APIs and AI tools
 

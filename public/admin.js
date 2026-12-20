@@ -384,10 +384,10 @@ function wireEditor() {
     }
     busy = true;
     input.disabled = true;
-    status.textContent = "Reading the photo with AI… this can take 10 to 25 seconds.";
+    status.textContent = "Reading the photo with AI… this can take 5 to 20 seconds.";
     status.className = "form-msg";
     try {
-      const dataUrl = await fileToDataUrl(file, 1400);
+      const dataUrl = await fileToDataUrl(file, 1100);
       const data = await api(`/api/menus/${slug}/ai-parse`, { method: "POST", body: { image: dataUrl } });
       menu = data.menu;
       renderItems();
@@ -452,7 +452,7 @@ function fileToDataUrl(file, maxSide) {
         canvas.height = h;
         canvas.getContext("2d").drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
       } catch (err) {
         URL.revokeObjectURL(url);
         reject(new Error("Could not read this photo. Try a JPG or PNG photo."));
