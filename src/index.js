@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+export { MenuRoom } from "./menu-do.js";
 import { adminPage, landingPage, menuPage, notFoundPage } from "./pages.js";
 import {
   DEMO_SLUG,
@@ -187,7 +188,7 @@ async function createMenu(request, env) {
   const base = slugify(name);
   let slug = base;
   for (let i = 0; i < 6; i++) {
-    if (slug !== DEMO_SLUG && !(await env.MENU_KV.get(`menu:${slug}`))) break;
+    if (slug !== DEMO_SLUG && !(await getMenu(env, slug))) break;
     slug = `${base.slice(0, 28)}-${randomHex(2)}`;
   }
 

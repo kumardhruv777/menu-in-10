@@ -29,9 +29,9 @@ Built at **HackDay TIU** (MLH, Techno India University, Kolkata) on **20 Decembe
 - **Customer menu** (`/m/<stall>`) — fast, mobile-first page. Items grouped by category, English and Bengali names, prices in ₹, sold-out items greyed out with a "Sold out today" badge. No app, no login.
 - **Owner editor** (`/admin/<stall>`) — locked by the 4-digit PIN. Shows the public link and a QR code to print or download.
 - **Quick add with AI — text** — paste a rough list like `chola kulcha 40, vada 20, idli 25`. Workers AI returns clean items with spelling fixed, prices, Bengali names and categories.
-- **Quick add with AI — photo** — upload or snap a photo of the price board. A vision model reads the items and prices, then a text model adds Bengali names and groups.
-- **Edit, add, delete** — change a price or name, add an item by hand, remove an item. Every change updates the live customer link at once.
-- **Sold out in one tap** — "Mark sold out" / "Mark available". The item stays visible, greyed out, so customers know it exists.
+- **Quick add with AI — photo** — upload or snap a photo of the price board. A vision model reads the items and prices, then a text model corrects the Bengali spelling, gives natural English dish names ("লুচি ও আলুর ডম" → "Luchi and Alur Dom", "আলু পরোটা" → "Aloo Paratha") and groups the items.
+- **Edit, add, delete** — change a price or name, add an item by hand, remove an item. The customer menu updates live (every 2 seconds, or at once in another tab on the same phone) without a reload.
+- **Sold out in one tap** — "Mark sold out" / "Mark available". The item stays visible, greyed out, so customers know it exists. Other phones see the change within about 2 seconds.
 - **QR code** — generated as a real SVG on the server, ready to print. The link never changes, so the printed QR stays valid.
 - **Fallback** — if Workers AI is busy on a text list, a simple line parser still adds the items. A photo error shows a clear message asking for a closer photo or typed list.
 
@@ -46,19 +46,23 @@ Cloudflare Worker  (src/index.js)
    ├─ /m/<slug>        customer menu (server-rendered HTML)
    ├─ /admin/<slug>    owner editor (PIN gate in the browser)
    ├─ /qr/<slug>.svg   QR code (qrcode-generator, server-side SVG)
-   └─ /api/menus/...   JSON API
-          │
-          ├── Workers AI (env.AI)
-          │     ├─ text:   llama-3.3-70b-instruct-fp8-fast   (clean list + Bengali + groups)
-          │     └─ vision: llama-3.2-11b-vision-instruct     (read photo of price board)
-          │                llama-4-scout-17b-16e-instruct    (fallback vision model)
-          │
-          └── Workers KV (MENU_KV)
-                key: menu:<slug> → { name, nameBn, tagline, salt, pinHash, items[], updatedAt }
+   ├─ /api/menus/...   JSON API
+   │      │
+   │      ├── Workers AI (env.AI)
+   │      │     ├─ text:   llama-3.3-70b-instruct-fp8-fast   (clean list + correct Bengali + English names + groups)
+   │      │     └─ vision: llama-3.2-11b-vision-instruct     (read photo of price board)
+   │      │                llama-4-scout-17b-16e-instruct    (fallback vision model)
+   │      │
+   │      └── Durable Object, one per stall (MenuRoom)
+   │             storage key: menu → { name, nameBn, tagline, salt, pinHash, items[], updatedAt }
+   │
+   └─ /menu.js         customer page polls the public menu API every 2 seconds
+                        and re-renders when updatedAt changes (instant in another tab)
 ```
 
 - **One Worker, no framework.** Plain ES modules for the server, vanilla HTML/CSS/JS for the pages. Static files live in `public/` and are served by Workers Static Assets.
-- **Data:** one JSON document per stall in Workers KV. No database setup. Demo stall (`/m/demo`) is seeded on first use with 17 realistic items.
+- **Data:** one JSON document per stall in a SQLite-backed Durable Object. Durable Object storage is strongly consistent, so after the owner marks an item sold out, the next read by any phone sees it at once. Demo stall (`/m/demo`) is seeded on first use with 17 realistic items.
+- **Live customer menu:** the page is server-rendered and works without JavaScript. With JavaScript on, it checks `/api/menus/<slug>` every 2 seconds and updates the list in place when `updatedAt` changes. Same-browser tabs also get an instant message through `BroadcastChannel`.
 - **Owner login:** 4-digit PIN. The PIN is never stored. Each menu stores a random salt and the SHA-256 hash of `salt:PIN`. Every editor API call must send the PIN in an `x-admin-pin` header; the Worker checks it before any read of the editor data or any write. The browser holds the PIN in `sessionStorage` only, so closing the tab locks the editor.
 - **QR:** computed inside the Worker with `qrcode-generator` and returned as an SVG that encodes the public menu URL.
 - **People can read the page without JavaScript** — the customer menu is plain HTML from the Worker.
@@ -73,12 +77,12 @@ As required by the HackDay TIU rules, here is everything used:
 **Cloudflare platform (free plan)**
 - **Cloudflare Workers** — app server and API.
 - **Workers Static Assets** — CSS and JS files.
-- **Workers KV** — menu storage.
+- **Cloudflare Durable Objects** — strongly consistent menu storage (one object per stall, SQLite-backed).
 - **Workers AI** — all AI features, called through the `AI` binding in the Worker.
 - **workers.dev** — public hosting.
 
 **Models (Workers AI)**
-- `@cf/meta/llama-3.3-70b-instruct-fp8-fast` — turns rough text lists into structured items; adds Bengali names and categories to photo-read items.
+- `@cf/meta/llama-3.3-70b-instruct-fp8-fast` — turns rough text lists into structured items; corrects Bengali spelling, improves English dish names and adds categories to photo-read items.
 - `@cf/meta/llama-3.2-11b-vision-instruct` — reads photos of price lists/menu boards.
 - `@cf/meta/llama-4-scout-17b-16e-instruct` — fallback vision model if the first one fails.
 
@@ -99,7 +103,7 @@ As required by the HackDay TIU rules, here is everything used:
 
 ## Security and privacy
 
-- Stored in KV: stall name, names, prices, item groups, salt and PIN hash. No customer data is collected, no cookies, no accounts.
+- Stored in Durable Object storage: stall name, names, prices, item groups, salt and PIN hash. No customer data is collected, no cookies, no accounts.
 - PIN is short (4 digits) by design for the owner's convenience; it stops casual edits from the customer page. It is hashed with SHA-256 + random salt, never stored in plain text.
 - All user-supplied text is HTML-escaped before it is rendered.
 - Input limits: name 50 chars, Bengali name 60, tagline 80, item name 60, category 24, price 0–100000; rough list 4000 chars; image max ~4.5 MB base64 and only JPG/PNG/WebP/GIF data URLs; max 40 items from AI.
@@ -113,21 +117,21 @@ npx wrangler dev        # local dev
 npx wrangler deploy     # deploy (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
 ```
 
-`wrangler.jsonc` defines the `AI` binding, the `MENU_KV` namespace and the `public/` assets directory. The KV namespace id in this repo belongs to the demo account; create your own namespace and put its id in `wrangler.jsonc` to deploy under your account.
+`wrangler.jsonc` defines the `AI` binding, the `MENU_DO` Durable Object binding with its first migration, and the `public/` assets directory. Each Cloudflare account gets its own Durable Object namespace on first deploy; no external database is needed.
 
 ## How it maps to the judging criteria
 
-- **Works (30%)** — A judge opens `/m/demo` on a phone and reads the menu with no help. The owner flow was tested end to end in a real browser: create a stall from the landing page, auto-open the editor, mark an item sold out, add items with AI, and check the customer page shows both changes. Wrong PIN is blocked. The landing page shows the demo PIN so a judge can try the owner side too.
+- **Works (30%)** — A judge opens `/m/demo` on a phone and reads the menu with no help. The owner flow was tested end to end in a real browser: create a stall from the landing page, auto-open the editor, mark an item sold out, add items with AI, and check the customer page shows both changes within about 2 seconds with no reload. Wrong PIN is blocked. The landing page shows the demo PIN so a judge can try the owner side too.
 - **Useful (30%)** — Named real user: food stalls outside the TIU gate. Real pain: repeated price questions and no time to build a site. Clear change: one link + QR, AI-built menu, one-tap sold-out. English + Bengali names for the actual customers.
-- **Technical (25%)** — Single Worker with a PIN-protected JSON API, KV storage, server-rendered customer pages, SVG QR generation, and Workers AI for both text structuring and photo reading with a two-step vision → text pipeline and fallbacks.
+- **Technical (25%)** — Single Worker with a PIN-protected JSON API, strongly consistent Durable Object storage, live-refreshing customer pages, server-rendered HTML, SVG QR generation, and Workers AI for both text structuring and photo reading with a two-step vision → text correction pipeline and fallbacks.
 - **Originality (15%)** — A tool shaped for Indian street stalls, not restaurants: photo-to-menu from a hand-written price board, bilingual by default, QR on the cart, sold-out toggle instead of complex inventory.
 
 ## Known limits and next steps
 
 - A 4-digit PIN is easy to guess if someone really tries. Next step: longer PIN or magic-link login for owners, plus rate limiting.
-- Photo reading works best on clear, printed or neatly handwritten lists; very messy boards may miss items. The owner can edit every item after import.
+- Photo reading works best on clear, printed or neatly handwritten lists; very messy boards may miss items or need a fix. The second AI step corrects Bengali spelling and improves English dish names, and the owner can edit every item after import.
 - Prices show in ₹ only. One menu per stall; no sizes or variants yet.
-- Demo menu is shared, so changes made by visitors to `/admin/demo` persist. It can be reset with a KV delete.
+- Demo menu is shared, so changes made by visitors to `/admin/demo` persist. The team can reset it from the Cloudflare dashboard by clearing the demo Durable Object storage.
 - Next: WhatsApp share button for the menu link, "open now / closed" status by hours, and a print-friendly QR poster.
 
 ## Team and event

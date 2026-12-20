@@ -38,11 +38,18 @@ export async function verifyPin(menu, pin) {
   return got === menu.pinHash;
 }
 
+async function menuStub(env, slug) {
+  return env.MENU_DO.get(env.MENU_DO.idFromName(slug));
+}
+
 export async function getMenu(env, slug) {
-  const raw = await env.MENU_KV.get(`menu:${slug}`);
-  if (!raw) return null;
+  const res = await (await menuStub(env, slug)).fetch("https://menu-store/", {
+    method: "GET",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("menu-store-read-failed");
   try {
-    return JSON.parse(raw);
+    return await res.json();
   } catch {
     return null;
   }
@@ -50,7 +57,12 @@ export async function getMenu(env, slug) {
 
 export async function saveMenu(env, menu) {
   menu.updatedAt = new Date().toISOString();
-  await env.MENU_KV.put(`menu:${menu.slug}`, JSON.stringify(menu));
+  const res = await (await menuStub(env, menu.slug)).fetch("https://menu-store/", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(menu),
+  });
+  if (!res.ok) throw new Error("menu-store-write-failed");
   return menu;
 }
 

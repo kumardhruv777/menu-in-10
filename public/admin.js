@@ -50,6 +50,18 @@ async function api(path, opts = {}) {
   return data;
 }
 
+function pingLive() {
+  try {
+    if ("BroadcastChannel" in window) {
+      const ch = new BroadcastChannel("menu10:live:" + slug);
+      ch.postMessage({ type: "update" });
+      ch.close();
+    }
+  } catch {
+    // Same-browser tab refresh is optional. Other phones poll every 2 seconds.
+  }
+}
+
 async function withBusy(btn, label, fn) {
   if (busy) return;
   busy = true;
@@ -60,6 +72,7 @@ async function withBusy(btn, label, fn) {
   }
   try {
     await fn();
+    pingLive();
   } catch (e) {
     toast((e && e.message) || "Something went wrong. Try again.", "bad");
   } finally {
@@ -365,6 +378,7 @@ function wireEditor() {
       const data = await api(`/api/menus/${slug}/ai-parse`, { method: "POST", body: { image: dataUrl } });
       menu = data.menu;
       renderItems();
+      pingLive();
       status.textContent = "";
       input.value = "";
       toast(

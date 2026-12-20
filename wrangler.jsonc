@@ -10,10 +10,18 @@
   "ai": {
     "binding": "AI"
   },
-  "kv_namespaces": [
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MENU_DO",
+        "class_name": "MenuRoom"
+      }
+    ]
+  },
+  "migrations": [
     {
-      "binding": "MENU_KV",
-      "id": "a2e4e0ee6871423d950c5a5a59cd483f"
+      "tag": "v1",
+      "new_sqlite_classes": ["MenuRoom"]
     }
   ],
   "observability": {

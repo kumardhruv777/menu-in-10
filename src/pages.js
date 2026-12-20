@@ -91,7 +91,7 @@ export function landingPage() {
     <div class="step"><span>3</span><h3>Update any time</h3><p>Out of vada? Tap "Mark sold out". Change a price in seconds. The link stays the same.</p></div>
   </section>
 </main>
-<footer class="foot"><div class="wrap">Built at HackDay TIU · Cloudflare Workers · Workers AI · Workers KV</div></footer>`;
+<footer class="foot"><div class="wrap">Built at HackDay TIU · Cloudflare Workers · Durable Objects · Workers AI</div></footer>`;
   return layout({ title: "Menu in 10 · A clean menu link for your stall", body, script: "/landing.js" });
 }
 
@@ -155,11 +155,13 @@ export function menuPage(menu) {
       <h1>${esc(menu.name)}</h1>
       ${menu.nameBn ? `<p class="bn">${esc(menu.nameBn)}</p>` : ""}
       ${menu.tagline ? `<p class="tagline">${esc(menu.tagline)}</p>` : ""}
-      <span class="live-badge"><span class="live-dot"></span> Live menu · updated ${esc(formatIst(menu.updatedAt))}</span>
+      <span class="live-badge"><span class="live-dot"></span> Live menu · updated <span id="live-updated">${esc(formatIst(menu.updatedAt))}</span></span>
     </div>
   </header>
   <main class="wrap menu-body">
-    ${items.length ? sections : `<div class="menu-card menu-empty"><b>Menu coming soon.</b><br>Please ask the owner for prices.</div>`}
+    <div id="menu-sections" data-slug="${esc(menu.slug)}" data-updated="${esc(menu.updatedAt || "")}">
+      ${items.length ? sections : `<div class="menu-card menu-empty"><b>Menu coming soon.</b><br>Please ask the owner for prices.</div>`}
+    </div>
     <div class="menu-note">
       <span>Prices in ₹ · This menu updates live.</span>
       <a href="/admin/${esc(menu.slug)}">Stall owner? Edit menu</a>
@@ -167,7 +169,7 @@ export function menuPage(menu) {
     <p class="menu-note" style="justify-content:center;text-align:center;margin-top:10px">Made with <a href="/">Menu in 10</a> · Cloudflare Workers + Workers AI</p>
   </main>
 </div>`;
-  return layout({ title: `${menu.name} · Menu`, body });
+  return layout({ title: `${menu.name} · Menu`, body, script: "/menu.js" });
 }
 
 export function adminPage(slug) {
