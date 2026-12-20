@@ -40,7 +40,7 @@
       '<div class="mi-main">' +
       '<div class="mi-name">' + esc(it.name) + "</div>" +
       (it.nameBn ? '<div class="mi-bn">' + esc(it.nameBn) + "</div>" : "") +
-      (it.soldOut ? '<span class="sold-tag">Sold out today</span>' : "") +
+      (it.soldOut ? '<span class="sold-tag">Sold out</span>' : "") +
       "</div>" +
       price +
       "</div>"

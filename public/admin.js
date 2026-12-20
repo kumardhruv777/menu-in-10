@@ -97,7 +97,7 @@ function renderGate(message) {
       <p class="form-msg bad" id="pin-msg">${esc(message || "")}</p>
       <button class="btn btn-primary btn-block" type="submit">Open editor</button>
     </form>
-    <p class="help center"><a href="/">← Back to home</a> · Demo PIN is 1234</p>
+    <p class="help center"><a href="/">Back to home</a>. Demo PIN is 1234.</p>
   </div>`;
   const input = $("#pin-input");
   input.addEventListener("input", () => {
@@ -194,7 +194,7 @@ function renderEditor() {
       ${menu.nameBn ? `<p class="bn">${esc(menu.nameBn)}</p>` : ""}
     </div>
     <div class="head-actions">
-      <a class="btn btn-primary btn-sm" href="/m/${esc(slug)}" target="_blank" rel="noopener">Open customer menu ↗</a>
+      <a class="btn btn-primary btn-sm" href="/m/${esc(slug)}" target="_blank" rel="noopener">Open customer menu</a>
       <button class="btn btn-ghost btn-sm" id="lock" type="button">Lock</button>
     </div>
   </div>
@@ -202,7 +202,7 @@ function renderEditor() {
   <div class="card share-card">
     <div class="qr-box"><img src="/qr/${esc(slug)}.svg" alt="Menu QR code" width="132" height="132" /></div>
     <div class="share-info">
-      <div class="eyebrow">Your public link</div>
+      <span class="eyebrow">Your public link</span>
       <code class="url" id="public-url">${esc(publicUrl())}</code>
       <div class="row-actions">
         <button class="btn btn-sm btn-ghost" id="copy-link" type="button">Copy link</button>
@@ -213,25 +213,24 @@ function renderEditor() {
   </div>
 
   <div class="card">
-    <div class="eyebrow">Fastest way to add items</div>
+    <span class="eyebrow">Fast way to add items</span>
     <h2>Add with AI</h2>
     <p class="muted">Paste a rough list or upload a photo of your price board. AI cleans names, Bengali spelling, prices and groups. Check the prices after.</p>
     <div class="ai-grid">
       <div class="ai-panel">
-        <h3><span class="ai-icon">✎</span> Paste a price list</h3>
-        <p>Type or paste one item per line, like “chola kulcha 40”.</p>
+        <h3><span class="ai-tag">Text</span> Paste a price list</h3>
+        <p>Type or paste one item per line, like "chola kulcha 40".</p>
         <label>Rough price list
           <textarea id="ai-text" rows="3" placeholder="chola kulcha 40&#10;vada 20&#10;idli 25&#10;chai 10"></textarea>
         </label>
         <button class="btn btn-primary" id="ai-text-btn" type="button">Clean list with AI</button>
       </div>
       <div class="ai-panel">
-        <h3><span class="ai-icon">◉</span> Upload a photo</h3>
-        <p>Use a clear photo of your handwritten or printed price board.</p>
+        <h3><span class="ai-tag">Photo</span> Upload a photo</h3>
+        <p>Use a clear photo of your handwritten or printed price board. Only the lines in the photo are added.</p>
         <label class="upload-box">
           <input type="file" id="ai-photo" accept="image/*" />
-          <span class="upload-icon">📷</span>
-          <span><b>Choose a photo</b><small>JPG, PNG or WebP · take a photo or pick one</small></span>
+          <span><b>Choose a photo</b><small>JPG, PNG or WebP. Take a photo or pick one.</small></span>
         </label>
       </div>
     </div>

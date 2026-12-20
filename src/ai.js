@@ -102,14 +102,32 @@ Rules:
 - ${BENGALI_NOTE}
 - ${CATALOG_PROMPT}`;
 
-const VISION_RULES = `You read a photo of a street food stall's price list or menu board. The board may be handwritten or printed, in English or in Bengali.
-Return ONLY a JSON array. No text before or after. Each item: {"name": "English menu name", "nameBn": "Bengali name", "price": number or null}
+/* Photo pipeline, step 1: copy only the lines visible in the photo. No dish
+examples and no reference menu here, so the model has nothing to copy from. */
+const PHOTO_READ_RULES = `You copy text from one photo of a menu board or price list.
+Return ONLY a JSON object: {"lines":[{"text":"text on the board","price":number or null}]}
 Rules:
-- Include every menu item you can read, including every Bengali line. Do not invent items that are not in the photo.
-- price is a number in Indian rupees. If the price is missing or unreadable, use null.
-- If the board is in Bengali, read the Bengali carefully. Put the corrected Bengali text in nameBn and a natural English name in name. Example: "লুচি ও আলুর ডম 30" -> {"name":"Luchi and Alur Dom","nameBn":"লুচি ও আলুর দম","price":30}; "আলু পরোটা 40" -> {"name":"Aloo Paratha","nameBn":"আলু পরোটা","price":40}.
-- Write "আলুর দম" with দ, not "ডম".
-- If the board is in English, put the English name in name and leave nameBn empty.
+- One line object for each menu item you can actually see in the photo.
+- Do not include a board title, stall name, date, address or section heading. Menu items only.
+- Copy the text as it looks. Do not translate, correct, complete or guess.
+- Put the price in rupees as a number. If the price is missing or unreadable, use null.
+- If the photo is blurry or has no readable menu text, return {"lines":[]}.
+- Never add a line that is not visible in the photo.
+- No text before or after the JSON.`;
+
+/* Photo pipeline, step 2: make each copied line clean and bilingual. The model
+must return the same number of items in the same order, so it cannot add dishes. */
+const PHOTO_CLEAN_RULES = `You tidy menu lines copied from one photo of a street food stall in Kolkata.
+Input: a JSON array of lines: [{"text":"...","price":number or null}]
+Return ONLY a JSON array with the same number of items in the same order. Each item: {"name":"English menu name","nameBn":"Bengali name","price":number or null,"category":"short group name"}
+Rules:
+- One output item per input line. Never add, remove, merge or repeat an item.
+- Do not invent any dish that is not in the input. Every output item must come from its input line.
+- Fix spelling and translate Bengali to a natural English menu name. Put the corrected standard Bengali spelling in nameBn. If the line is English, leave nameBn empty.
+- If the input price is a number, keep the same price. If it is null, read the price from the text when it is there, else null.
+- ${NAME_RULES}
+- ${GROUP_NOTE}
+- ${BENGALI_NOTE}
 - Maximum 40 items.`;
 
 const ENRICH_RULES = `You tidy and correct a bilingual menu item list for a small street food stall in Kolkata.
@@ -371,6 +389,115 @@ async function enrichItems(env, items) {
   }
 }
 
+function extractJsonValue(text) {
+  if (!text) return null;
+  const cleaned = String(text).replace(/```(?:json)?/gi, "```");
+  const fence = cleaned.match(/```([\s\S]*?)```/);
+  const body = fence ? fence[1] : cleaned;
+  for (const [open, close] of [["[", "]"], ["{", "}"]]) {
+    const start = body.indexOf(open);
+    const end = body.lastIndexOf(close);
+    if (start === -1 || end <= start) continue;
+    try {
+      const value = JSON.parse(body.slice(start, end + 1));
+      if (value && typeof value === "object") return value;
+    } catch {
+      // Try the next shape.
+    }
+  }
+  return null;
+}
+
+function readPrice(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return Math.max(0, Math.min(Math.round(value), 100000));
+  if (typeof value === "string") {
+    const m = value.replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+    if (m) return Math.max(0, Math.min(Math.round(Number(m[0])), 100000));
+  }
+  return null;
+}
+
+function photoLines(res) {
+  const value = extractJsonValue(outputText(res));
+  const rows = Array.isArray(value) ? value : value && Array.isArray(value.lines) ? value.lines : null;
+  if (!rows) return [];
+  const out = [];
+  for (const row of rows.slice(0, 40)) {
+    if (typeof row === "string") {
+      const text = row.normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 80);
+      if (text) out.push({ text, price: null });
+      continue;
+    }
+    if (!row || typeof row !== "object") continue;
+    const text = String(row.text ?? row.line ?? row.name ?? "")
+      .normalize("NFC")
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 80);
+    if (!text) continue;
+    out.push({ text, price: readPrice(row.price) });
+  }
+  return out;
+}
+
+const HEADER_RE = /\b(menu|price\s*list|rate\s*list|food\s*list|canteen|stall|restaurant|hotel|kitchen|morning|evening|breakfast|today'?s)\b/i;
+
+function isHeaderLine(text, price) {
+  if (price !== null && price !== undefined) return false;
+  const t = String(text ?? "").trim();
+  if (!t || !/^[A-Za-z\s&'.,-]+$/.test(t)) return false;
+  return t.split(/\s+/).length <= 7 && HEADER_RE.test(t);
+}
+
+function photoFallback(lines) {
+  return applyCatalog(
+    cleanItems(
+      lines.map((l) => ({
+        name: l.text,
+        nameBn: "",
+        price: l.price,
+        category: "Menu",
+      }))
+    )
+  );
+}
+
+async function cleanPhotoLines(env, allLines) {
+  const kept = allLines.filter((l) => !isHeaderLine(l.text, l.price));
+  const lines = kept.length ? kept : allLines;
+  try {
+    const res = await env.AI.run(TEXT_MODEL, {
+      messages: [
+        { role: "system", content: PHOTO_CLEAN_RULES },
+        {
+          role: "user",
+          content:
+            JSON.stringify(lines.map((l) => ({ text: l.text, price: l.price }))) +
+            "\n\nReturn the JSON array only. Same number of items in the same order.",
+        },
+      ],
+      temperature: 0.1,
+      max_tokens: 2500,
+    });
+    const cleaned = cleanItems(extractJsonArray(outputText(res)));
+    // Only trust the tidy step when it kept every line and added nothing.
+    if (cleaned.length === lines.length) {
+      const merged = lines
+        .map((line, i) => ({
+          name: cleaned[i].name || line.text,
+          nameBn: cleaned[i].nameBn || "",
+          price: line.price !== null ? line.price : cleaned[i].price,
+          category: cleaned[i].category || "Menu",
+        }))
+        .filter((it) => !isHeaderLine(it.name, it.price));
+      return applyCatalog(merged);
+    }
+  } catch {
+    // Use the copied lines as they are.
+  }
+  return photoFallback(lines);
+}
+
 export async function parseImage(env, dataUrl) {
   let lastErr = null;
   for (const model of VISION_MODELS) {
@@ -380,18 +507,18 @@ export async function parseImage(env, dataUrl) {
           {
             role: "user",
             content: [
-              { type: "text", text: VISION_RULES },
               { type: "image_url", image_url: { url: dataUrl } },
+              { type: "text", text: PHOTO_READ_RULES },
             ],
           },
         ],
-        temperature: 0.1,
-        max_tokens: 2000,
+        temperature: 0.05,
+        max_tokens: 1600,
       });
-      const items = cleanItems(extractJsonArray(outputText(res)));
-      if (items.length) {
-        const enriched = await enrichItems(env, items);
-        return { items: enriched, model };
+      const lines = photoLines(res);
+      if (lines.length) {
+        const items = await cleanPhotoLines(env, lines);
+        return { items, model };
       }
       lastErr = new Error("empty-ai");
     } catch (e) {
